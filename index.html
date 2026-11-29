@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What’s in the Kitchen?</title>
+<style>
+:root{--bg:#faf6f0;--card:#fff;--ink:#2b2a27;--mut:#76716a;--acc:#d9622b;--accink:#fff;--line:#e8e0d4;--chip:#fbe9de;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1b19;--card:#262421;--ink:#f1ece4;--mut:#a39d93;--acc:#f0834d;--accink:#1c1b19;--line:#3a3732;--chip:#3b2b22;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1b19;--card:#262421;--ink:#f1ece4;--mut:#a39d93;--acc:#f0834d;--accink:#1c1b19;--line:#3a3732;--chip:#3b2b22;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 28px/1.2 Georgia,"Times New Roman",serif;margin:0 0 4px}
+.sub{color:var(--mut);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:16px}
+label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.row{display:flex;gap:8px}
+input,select{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+button{font:inherit;border:0;border-radius:10px;padding:10px 16px;background:var(--acc);color:var(--accink);font-weight:600;cursor:pointer}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line)}
+button:disabled{opacity:.5;cursor:default}
+.qrow{display:grid;grid-template-columns:1fr 84px 84px auto;gap:8px}
+@media (max-width:480px){.qrow{grid-template-columns:1fr 1fr}.qrow #add{grid-column:1/-1}}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.quick button{background:transparent;color:var(--ink);border:1px dashed var(--line);padding:4px 10px;font-weight:500;font-size:13px;border-radius:999px}
+.hint{color:var(--mut);font-size:13px;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;min-height:8px}
+.chip{background:var(--chip);border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;display:flex;align-items:center;gap:4px}
+.chip button{background:none;color:var(--mut);padding:0 6px;font-size:16px;line-height:1}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.go{width:100%;margin-top:16px;padding:12px}
+#out h2{font:700 22px/1.25 Georgia,serif;margin:0 0 4px}
+.meta{color:var(--mut);font-size:14px;margin-bottom:12px}
+#out h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);margin:16px 0 6px}
+#out ul,#out ol{margin:0;padding-left:20px}
+#out li{margin-bottom:6px}
+.note{background:var(--chip);border-radius:10px;padding:10px 12px;margin-top:16px;font-size:14px}
+.err{color:#c0392b}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>What’s in the kitchen?</h1>
+  <p class="sub">Add what you’ve got at home and get a meal designed around it.</p>
+
+  <div class="card">
+    <label for="ing">Ingredients</label>
+    <datalist id="presets"></datalist>
+    <div class="qrow">
+      <input id="ing" list="presets" placeholder="Ingredient, e.g. eggs" autocomplete="off">
+      <input id="qty" type="number" min="0" step="any" inputmode="decimal" placeholder="Qty" aria-label="Quantity">
+      <select id="unit" aria-label="Unit"><option value="count">count</option><option value="g">g</option><option value="kg">kg</option><option value="ml">ml</option><option value="l">l</option></select>
+      <button id="add" type="button">Add</button>
+    </div>
+    <div class="hint">Pick a suggestion and the unit is filled in for you. Quantity is optional.</div>
+    <div class="quick" id="quick"></div>
+    <div class="chips" id="chips"></div>
+    <div class="opts">
+      <div><label for="meal">Meal</label>
+        <select id="meal"><option>Any</option><option>Breakfast</option><option>Lunch</option><option>Dinner</option><option>Snack</option></select></div>
+      <div><label for="serv">Servings</label>
+        <select id="serv"><option>1</option><option>2</option><option>4</option><option>6</option></select></div>
+      <div><label for="time">Time available</label>
+        <select id="time"><option>Any</option><option>Under 15 min</option><option>Under 30 min</option><option>Under 1 hour</option></select></div>
+      <div><label for="diet">Dietary needs</label>
+        <input id="diet" placeholder="e.g. vegetarian, halal"></div>
+    </div>
+    <button class="go" id="go" type="button" disabled>Design my meal</button>
+  </div>
+
+  <div class="card hide" id="out" aria-live="polite"></div>
+</main>
+
+<script>
+(function(){
+  var items=[];
+  var $=function(id){return document.getElementById(id)};
+  var ing=$('ing'),qty=$('qty'),unit=$('unit'),chips=$('chips'),go=$('go'),out=$('out');
+
+  var P={};
+  function reg(u,str){str.split('|').forEach(function(n){P[n.toLowerCase()]=u})}
+  reg('count','Eggs|Apples|Bananas|Onions|Red onions|Tomatoes|Potatoes|Sweet potatoes|Carrots|Garlic cloves|Lemons|Limes|Oranges|Avocados|Bell peppers|Chillies|Cucumbers|Courgettes|Spring onions|Chicken breasts|Chicken drumsticks|Sausages|Bread slices|Tortillas|Pita breads|Bread rolls|Tinned tomatoes|Baked beans (tin)|Tuna (tin)|Chickpeas (tin)|Coconut milk (tin)|Stock cubes|Burger patties|Fish fillets|Naan breads');
+  reg('g','Rice|Pasta|Spaghetti|Flour|Sugar|Oats|Lentils|Dried beans|Mince beef|Chicken thighs|Chicken mince|Steak|Pork chops|Bacon|Cheese|Cheddar|Feta|Butter|Spinach|Broccoli|Cauliflower|Mushrooms|Cabbage|Peas|Sweetcorn|Green beans|Butternut|Pumpkin|Lettuce|Salmon|Prawns|Couscous|Quinoa|Noodles|Nuts|Peanut butter|Yoghurt|Cream cheese|Chocolate|Breadcrumbs|Mielie meal|Samp|Biltong|Polony|Ham|Salami|Cooked rice|Cooked chicken');
+  reg('ml','Milk|Cream|Olive oil|Cooking oil|Chicken stock|Beef stock|Veg stock|Soy sauce|Passata|Vinegar|Lemon juice|Coconut cream|Tomato sauce|Wine|Water|Maple syrup|Honey');
+  var names=Object.keys(P).sort();
+  var dl=$('presets');
+  names.forEach(function(n){var o=document.createElement('option');o.value=n.charAt(0).toUpperCase()+n.slice(1);dl.appendChild(o)});
+
+  var QUICK=['Eggs','Rice','Pasta','Chicken breasts','Mince beef','Onions','Tomatoes','Potatoes','Carrots','Cheese','Milk','Bread slices','Butter','Spinach','Garlic cloves','Tinned tomatoes'];
+  QUICK.forEach(function(n){
+    var b=document.createElement('button');b.type='button';b.textContent='+ '+n;
+    b.onclick=function(){ing.value=n;guess();qty.focus()};
+    $('quick').appendChild(b);
+  });
+
+  function guessUnit(name){
+    var n=name.trim().toLowerCase();
+    if(P[n])return P[n];
+    var t=n.replace(/ies$/,'y').replace(/es$/,'').replace(/s$/,'');
+    for(var k in P){var kk=k.replace(/ies$/,'y').replace(/es$/,'').replace(/s$/,'');if(kk===t)return P[k]}
+    if(/\b(oil|sauce|juice|stock|milk|cream|syrup|vinegar|water)\b/.test(n))return 'ml';
+    if(/\b(slices?|cloves?|cubes?|tins?|cans?|fillets?|patties|pieces?)\b/.test(n))return 'count';
+    return 'g';
+  }
+  function guess(){if(ing.value.trim())unit.value=guessUnit(ing.value)}
+  ing.addEventListener('input',guess);
+  ing.addEventListener('change',guess);
+
+  function fmt(it){
+    if(it.qty==null)return it.name;
+    return it.name+' · '+it.qty+(it.unit==='count'?'':' '+it.unit);
+  }
+  function renderChips(){
+    chips.textContent='';
+    items.forEach(function(it,i){
+      var c=document.createElement('span');c.className='chip';
+      var t=document.createElement('span');t.textContent=fmt(it);
+      var x=document.createElement('button');x.type='button';x.textContent='×';x.setAttribute('aria-label','Remove '+it.name);
+      x.onclick=function(){items.splice(i,1);renderChips()};
+      c.appendChild(t);c.appendChild(x);chips.appendChild(c);
+    });
+    go.disabled=items.length===0;
+  }
+  function add(){
+    var name=ing.value.trim();
+    if(!name||items.length>=40)return;
+    name=name.charAt(0).toUpperCase()+name.slice(1);
+    var q=parseFloat(qty.value);
+    var it={name:name,qty:isFinite(q)&&q>0?q:null,unit:unit.value};
+    var idx=items.findIndex(function(a){return a.name.toLowerCase()===name.toLowerCase()});
+    if(idx>=0)items[idx]=it;else items.push(it);
+    ing.value='';qty.value='';unit.value='count';renderChips();ing.focus();
+  }
+  $('add').onclick=add;
+  [ing,qty].forEach(function(e){e.addEventListener('keydown',function(ev){if(ev.key==='Enter'){ev.preventDefault();add()}})});
+
+  function el(tag,text,cls){var e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e}
+  function list(tag,arr){var l=document.createElement(tag);(arr||[]).forEach(function(s){l.appendChild(el('li',String(s)))});return l}
+
+  function show(m){
+    out.textContent='';
+    out.appendChild(el('h2',m.name));
+    var bits=[];if(m.time)bits.push(m.time);if(m.servings)bits.push(m.servings+' serving'+(m.servings==1?'':'s'));
+    out.appendChild(el('div',bits.join(' · '),'meta'));
+    if(m.description)out.appendChild(el('p',m.description));
+    out.appendChild(el('h3','Using from your kitchen'));out.appendChild(list('ul',m.uses));
+    if(m.also_needed&&m.also_needed.length){out.appendChild(el('h3','Pantry staples needed'));out.appendChild(list('ul',m.also_needed))}
+    out.appendChild(el('h3','Method'));out.appendChild(list('ol',m.steps));
+    if(m.tip)out.appendChild(el('div','Tip: '+m.tip,'note'));
+    var again=el('button','Give me another idea','ghost');again.type='button';again.style.marginTop='16px';
+    again.onclick=generate;out.appendChild(again);
+  }
+
+  async function generate(){
+    out.classList.remove('hide');out.textContent='Thinking up something good…';
+    go.disabled=true;
+    try{
+      var r=await fetch('/api/meal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+        items:items,meal:$('meal').value,servings:$('serv').value,time:$('time').value,diet:$('diet').value.trim()})});
+      var m=await r.json();
+      if(!r.ok)throw new Error(m.error||'Request failed');
+      show(m);
+    }catch(e){
+      out.textContent='';
+      out.appendChild(el('p',(e&&e.message)||'Something went wrong. Please try again.','err'));
+    }finally{go.disabled=items.length===0}
+  }
+  go.onclick=generate;
+  renderChips();
+})();
+</script>
+</body>
+</html>
