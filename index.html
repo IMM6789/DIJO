@@ -161,7 +161,8 @@ button:disabled{opacity:.5;cursor:default}
     try{
       var r=await fetch('/api/meal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
         items:items,meal:$('meal').value,servings:$('serv').value,time:$('time').value,diet:$('diet').value.trim()})});
-      var m=await r.json();
+      var txt=await r.text(),m;
+      try{m=JSON.parse(txt)}catch(_){throw new Error('The server returned a web page instead of data (HTTP '+r.status+'). Check that api/meal.js is deployed inside an api folder, and that you’re using the Vercel link, not GitHub Pages.')}
       if(!r.ok)throw new Error(m.error||'Request failed');
       show(m);
     }catch(e){
