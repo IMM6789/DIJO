@@ -1,19 +1,40 @@
-# What's in the kitchen? – AI meal planner
+# DIJO
 
-Add the ingredients you have (with amounts) and get a meal designed around them.
+DIJO turns what is already in your kitchen into meal ideas. Snap your groceries, and it suggests three meals for today based on the occasion, the local weather, what is about to expire and what you like. It also shows which ingredients pair well, whether something is worth buying, where your kitchen falls short, what to clear out, and what you actually cook.
 
-## Files
-- `index.html` – the app (front end)
-- `api/meal.js` – small serverless function that calls the Anthropic API. Must stay in the `api/` folder.
+This is the MVP: an installable web app (PWA) with a small server for the AI features.
 
-## Deploy (free, about 5 minutes)
-1. Upload these files to a GitHub repo (keep `meal.js` inside an `api` folder).
-2. Go to [vercel.com](https://vercel.com), sign in with GitHub, click **Add New → Project**, and import the repo. Leave all build settings as they are.
-3. Before deploying, open **Environment Variables** and add `ANTHROPIC_API_KEY` with a key from [console.anthropic.com](https://console.anthropic.com).
-4. Click **Deploy**. Vercel gives you a live link.
+## What's in the repo
 
-Optional: set `ANTHROPIC_MODEL` as an environment variable to change the model (default `claude-sonnet-5-5`).
+| Path | What it is |
+|---|---|
+| `index.html` | The whole app: views, meal engine, recipe library, local storage |
+| `api/tag.js` | Photo of groceries to a list of foods with shelf life (Claude) |
+| `api/chef.js` | Fresh meal ideas from your kitchen (Claude) |
+| `api/_claude.js` | Shared Claude call, access-code check, error mapping |
+| `sw.js`, `manifest.webmanifest`, `icons/` | Install to home screen and open offline |
 
-## Notes
-- GitHub Pages alone won't work: the page would need your API key in the browser, where anyone can steal it. The `api/meal.js` function keeps the key on the server.
-- Anyone with your link can use the app on your API credits. Set a monthly spend limit in the Anthropic Console.
+- **Data** stays in each tester's browser (localStorage). Settings has Download backup and Restore backup.
+- **Weather** comes from [Open-Meteo](https://open-meteo.com) (free, no key) after the tester taps "Use my local weather".
+- **AI** runs only on the server, so the API key never reaches a browser. The model is `claude-opus-5-5`, with low effort and Anthropic's server-side refusal fallback turned on. Set `DIJO_MODEL` to change it.
+
+## Deploy on Vercel
+
+1. In Vercel, choose **Add New → Project**, and import this repository. Leave the framework preset as **Other**, with no build command.
+2. Under **Environment Variables** add:
+   - `ANTHROPIC_API_KEY`: your key from the [Claude Console](https://platform.claude.com/settings/keys).
+   - `DIJO_ACCESS_CODE`: any word you choose. Testers type it once in Settings. Without it, anyone with the link can spend your API credit.
+3. Click **Deploy**. Every push to `main` deploys again.
+
+## Run it locally
+
+```bash
+npm install
+npx vercel dev      # serves the app and /api on http://localhost:3000
+```
+
+Put `ANTHROPIC_API_KEY` (and optionally `DIJO_ACCESS_CODE`) in `.env.local`. It is ignored by git.
+
+## Testing on a phone
+
+Open the deployed link. On Android, tap **Install app** at the top. On iPhone, tap **Share** in Safari, then **Add to Home Screen**.

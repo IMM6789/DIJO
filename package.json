@@ -1,0 +1,16 @@
+{
+  "name": "dijo",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DIJO: meal ideas from what is already in your kitchen.",
+  "scripts": {
+    "dev": "vercel dev"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
